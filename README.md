@@ -1,95 +1,174 @@
-# TecMise — Sistema Completo de Gestão Escolar
+# ⚡ Tecmise — Sistema de Gestão Escolar (Full Stack via Docker)
 
-Bem-vindo ao **TecMise**, uma solução moderna de cadastro e gestão escolar desenvolvida em **Go**, **PostgreSQL** e **Vue 3/Nuxt**.
-
----
-
-## ✨ O que é o TecMise?
-
-- Plataforma web para cadastro, edição, exclusão e consulta de estudantes, anos, turmas e perfis de usuário.
-- Cada usuário só vê e gerencia seus próprios dados.
-- Design responsivo, seguro e fácil de usar.
-- Stack 100% open source.
+O **Tecmise** é uma aplicação completa de **gestão escolar**, desenvolvida em **Go (Golang)**, **Vue 3 + Nuxt.js** e **PostgreSQL**, totalmente integrada e executada via **Docker Compose**.
 
 ---
 
-## 🚀 Tecnologias Utilizadas
+## 🧩 Visão Geral
 
-- **Frontend:** Vue 3 + Nuxt
-- **Backend:** Go (Golang)
-- **Banco de Dados:** PostgreSQL
-- **Gerenciamento:** pgAdmin (sugestão)
-- **Estilo:** TailwindCSS
+| Serviço | Descrição | Porta |
+|----------|------------|-------|
+| 🐘 **tecmise-db** | Banco de dados PostgreSQL 16 | 5432 |
+| ⚙️ **tecmise-backend** | API REST em Go (autenticação, CRUD, integração) | 8080 |
+| 💻 **tecmise-frontend** | Interface web Nuxt 3 + Vue 3 | 3000 |
+
+O projeto foi projetado para rodar **com um único comando**, sem necessidade de configurar manualmente ambiente Go, Node ou banco local.
 
 ---
 
-## 📦 Organização do Projeto
+## 🚀 Executando o Projeto com Docker
 
-```text
-/
-├── backend/         # Código do backend Go (API, lógica, integração com Postgres)
-├── frontend/        # Frontend Vue/Nuxt (dashboard, login, UX/UI)
-├── schema.sql       # Script completo para criação das tabelas
-├── README.md        # Este arquivo
-⚡ Setup Rápido
-Clone o repositório:
+### 📋 Pré-requisitos
 
-bash
-Copiar
-Editar
-git clone https://github.com/seuusuario/tecmise.git
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) instalado e rodando  
+- Portas **3000**, **8080** e **5432** livres
+
+---
+
+### ▶️ 1. Clonar o repositório
+
+```bash
+git clone https://github.com/seu-usuario/tecmise.git
 cd tecmise
-Configure o banco de dados (PostgreSQL):
-
-Instale o PostgreSQL e crie o banco clientes_db.
-
-Execute o script schema.sql no pgAdmin ou psql.
-
-Configure o backend (Go):
-
-Acesse a pasta /backend
-
-Ajuste a string de conexão conforme seu ambiente.
-
-Instale as dependências:
-
+▶️ 2. Subir os containers
 bash
-Copiar
-Editar
-go mod tidy
-Inicie o backend:
+Copiar código
+docker-compose up --build
+O parâmetro --build garante que todas as imagens sejam atualizadas (frontend, backend e banco).
 
+▶️ 3. Acessar os serviços
+Frontend: http://localhost:3000
+
+Backend: http://localhost:8080
+
+Banco (PostgreSQL): localhost:5432
+
+Usuário: admin
+
+Senha: admin
+
+Banco: tecmise
+
+🧱 Estrutura dos containers
+Container	Função	Imagem base
+tecmise-db	Armazena dados (PostgreSQL 16)	postgres:16
+tecmise-backend	API em Go com CRUDs e autenticação	golang:1.24.5-alpine
+tecmise-frontend	Interface web Nuxt + Vue	node:22.17.1-alpine
+
+🗃️ Banco de Dados (schema.sql)
+O banco é criado automaticamente pelo volume ./data.
+Caso precise recriar do zero, use o arquivo backend/schema.sql que contém todas as tabelas principais:
+
+sql
+Copiar código
+CREATE TABLE IF NOT EXISTS usuarios (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL,
+  email VARCHAR(200) UNIQUE NOT NULL,
+  senha_hash VARCHAR(300) NOT NULL,
+  foto_url TEXT,
+  tutorial_visto BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS anos (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(120) NOT NULL,
+  usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS estudantes (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(120) NOT NULL,
+  cpf VARCHAR(14),
+  email VARCHAR(200),
+  data_nascimento DATE,
+  telefone VARCHAR(32),
+  foto_url TEXT,
+  ano_id INTEGER REFERENCES anos(id) ON DELETE CASCADE,
+  turma_id INTEGER DEFAULT 0,
+  usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS fotos_perfil (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+  url TEXT NOT NULL
+);
+🧩 Estrutura do Projeto
+graphql
+Copiar código
+.
+├── backend/                  # API em Go
+│   ├── handler/              # Rotas e controladores
+│   ├── model/                # Estruturas e repositórios
+│   ├── middleware/           # CORS e validação
+│   ├── schema.sql            # Criação das tabelas
+│   ├── Dockerfile            # Build da API
+│   └── main.go
+│
+├── frontend/                 # Interface web (Nuxt 3)
+│   ├── components/           # Componentes Vue 3
+│   ├── pages/                # Páginas da aplicação
+│   ├── Dockerfile            # Build do frontend
+│   └── package.json
+│
+├── data/                     # Volume do PostgreSQL
+├── docker-compose.yml        # Orquestração dos serviços
+└── README.md
+🧰 Comandos Úteis
+Ver logs de um serviço específico
 bash
-Copiar
-Editar
-go run .
-O backend roda em http://localhost:8080
-
-Configure o frontend (Vue/Nuxt):
-
-Acesse a pasta /frontend
-
-Instale as dependências:
-
+Copiar código
+docker logs -f tecmise-backend
+Acessar o banco via terminal
 bash
-Copiar
-Editar
-npm install
-Rode o frontend:
-
+Copiar código
+docker exec -it tecmise-db psql -U admin -d tecmise
+Derrubar tudo e remover volumes
 bash
-Copiar
-Editar
-npm run dev
-O frontend roda em http://localhost:3000
+Copiar código
+docker-compose down -v
+Recriar containers do zero
+bash
+Copiar código
+docker-compose up --build --force-recreate
+🧠 Funcionalidades Principais
+Autenticação e cadastro de usuários
 
-🔗 Documentação Detalhada
-Setup e comandos Backend Go
+CRUD de estudantes, anos e turmas
 
-Setup e comandos Frontend Nuxt
+Upload de fotos (usuário e estudante)
 
-Estrutura do Banco de Dados (schema.sql)
+Busca e filtros dinâmicos
 
-👨‍💻 Contato e Suporte
-Para dúvidas, sugestões ou bugs, contate a equipe TecMise.
-Este projeto é open-source e pode ser adaptado para novas necessidades!
+Painel de perfil com edição de dados
+
+Interface 100% responsiva
+
+Validação frontend + backend
+
+Exclusão em cascata no banco
+
+🔧 Solução de Problemas Comuns
+Erro	Solução
+relation "usuarios" does not exist	O banco foi iniciado sem schema. Execute o comando SQL do arquivo schema.sql dentro do container.
+column "tutorial_visto" does not exist	Adicione manualmente a coluna: ALTER TABLE usuarios ADD COLUMN tutorial_visto BOOLEAN DEFAULT FALSE;
+relation "anos" does not exist	Rode novamente docker-compose down -v && docker-compose up --build para recriar o banco.
+
+📄 Licença
+Projeto licenciado sob a MIT License.
+Sinta-se livre para usar, modificar e distribuir.
+
+👤 Autor
+Desenvolvido por Luiz Ruan
+🌐 LinkedIn
+
+✨ Tecmise — Gestão escolar mais conectada, moderna e eficiente.
+
+yaml
+Copiar código
+
+---
+
+esse README é **100% baseado em Docker**, sem nenhuma menção a rodar Node ou Go fora do container.  
+quer que eu adicione também uma seção “📦 Deploy em produção (Docker Compose + servidor remoto)” explicando como s

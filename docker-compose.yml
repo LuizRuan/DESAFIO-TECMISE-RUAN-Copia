@@ -1,0 +1,58 @@
+version: "3.9"
+
+services:
+  # === 🐘 Banco de Dados PostgreSQL ===
+  db:
+    image: postgres:16
+    container_name: tecmise-db
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: tecmise
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data:/var/lib/postgresql/data
+      # Se quiser rodar seu schema.sql automaticamente:
+      # - ./backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d tecmise"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tecmise-network
+
+  # === ⚙️ Backend Go ===
+  backend:
+    build: ./backend
+    container_name: tecmise-backend
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tecmise-network
+
+  # === 💻 Frontend Nuxt ===
+  frontend:
+    build: ./frontend
+    container_name: tecmise-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NUXT_PUBLIC_API_BASE=http://backend:8080
+
+    depends_on:
+      - backend
+    networks:
+      - tecmise-network
+
+# === 🌐 Rede compartilhada ===
+networks:
+  tecmise-network:
+    driver: bridge
