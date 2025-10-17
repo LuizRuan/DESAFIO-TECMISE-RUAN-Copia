@@ -1,44 +1,69 @@
 services:
-  # === 🐘 Banco de Dados PostgreSQL ===
+  # ============================
+  # 🐘 Banco de Dados PostgreSQL
+  # ============================
   db:
     image: postgres:16
     container_name: tecmise-db
     restart: always
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: tecmise
     ports:
       - "5432:5432"
     volumes:
       - ./data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U admin -d tecmise"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
     networks:
       - tecmise-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # === ⚙️ Aplicação Full Stack (Go + Nuxt) ===
-  app:
+  # ============================
+  # ⚙️ Backend (Go)
+  # ============================
+  backend:
     build:
-      context: .           # raiz, onde está o Dockerfile
+      context: .
       dockerfile: Dockerfile
-    container_name: tecmise-app
-    ports:
-      - "8080:8080"        # backend Go
-      - "3000:3000"        # frontend Nuxt
+      target: backend-builder
+    container_name: tecmise-backend
+    working_dir: /app/backend
+    command: ["/app/server"]
     environment:
-      PORT: 8080
-      NUXT_PUBLIC_API_BASE: http://localhost:8080
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/tecmise?sslmode=disable
+    ports:
+      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
     networks:
       - tecmise-network
 
-# === 🌐 Rede compartilhada ===
+  # ============================
+  # 💻 Frontend (Nuxt)
+  # ============================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-builder
+    container_name: tecmise-frontend
+    working_dir: /app/frontend
+    command: ["npm", "run", "dev"]
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - tecmise-network
+
+# ============================
+# 🌐 Rede Compartilhada
+# ============================
 networks:
   tecmise-network:
     driver: bridge
