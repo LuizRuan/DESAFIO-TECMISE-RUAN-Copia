@@ -1,0 +1,9 @@
+# dependências e builds
+node_modules/
+.nuxt/
+
+# banco de dados local (Postgres)
+data/
+
+# variáveis de ambiente
+.env
