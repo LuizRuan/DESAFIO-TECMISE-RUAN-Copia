@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   # === 🐘 Banco de Dados PostgreSQL ===
   db:
@@ -14,8 +12,6 @@ services:
       - "5432:5432"
     volumes:
       - ./data:/var/lib/postgresql/data
-      # Se quiser rodar seu schema.sql automaticamente:
-      # - ./backend/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d tecmise"]
       interval: 5s
@@ -24,31 +20,21 @@ services:
     networks:
       - tecmise-network
 
-  # === ⚙️ Backend Go ===
-  backend:
-    build: ./backend
-    container_name: tecmise-backend
+  # === ⚙️ Aplicação Full Stack (Go + Nuxt) ===
+  app:
+    build:
+      context: .           # raiz, onde está o Dockerfile
+      dockerfile: Dockerfile
+    container_name: tecmise-app
     ports:
-      - "8080:8080"
+      - "8080:8080"        # backend Go
+      - "3000:3000"        # frontend Nuxt
     environment:
       PORT: 8080
+      NUXT_PUBLIC_API_BASE: http://localhost:8080
     depends_on:
       db:
         condition: service_healthy
-    networks:
-      - tecmise-network
-
-  # === 💻 Frontend Nuxt ===
-  frontend:
-    build: ./frontend
-    container_name: tecmise-frontend
-    ports:
-      - "3000:3000"
-    environment:
-      - NUXT_PUBLIC_API_BASE=http://backend:8080
-
-    depends_on:
-      - backend
     networks:
       - tecmise-network
 
