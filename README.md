@@ -31,8 +31,6 @@ O projeto foi projetado para rodar **com um único comando**, sem necessidade de
 git clone https://github.com/seu-usuario/tecmise.git
 cd tecmise
 ▶️ 2. Subir os containers
-bash
-Copiar código
 docker-compose up --build
 O parâmetro --build garante que todas as imagens sejam atualizadas (frontend, backend e banco).
 
